@@ -1,0 +1,31 @@
+title: AquaAI ID Correlation Contract
+version: 0.1.0-draft
+description: AI后端统一维护；双方消费并写入日志。
+requestId:
+  header: X-Request-Id
+  required: true
+  rule: The first receiving service generates a value when absent and all services propagate it unchanged.
+fields:
+  requestId:
+    owner: first-receiving-service
+    required: true
+  openwebuiUserId:
+    owner: user-business-side
+    required: true
+    responseHeader: X-OpenWebUI-User-Id
+  openwebuiChatId:
+    owner: user-business-side
+    required: false
+    responseHeader: X-OpenWebUI-Chat-Id
+  harnessConversationId:
+    owner: ai-backend
+    required: false
+    responseHeader: X-Harness-Conversation-Id
+  harnessExecutionId:
+    owner: ai-backend
+    required: false
+    responseHeader: X-Harness-Execution-Id
+rules:
+  - Business logs include requestId, openwebuiUserId, and openwebuiChatId when available.
+  - AI logs include requestId and available Harness identifiers.
+  - Neither side duplicates complete conversations for correlation.

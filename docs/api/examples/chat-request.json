@@ -1,0 +1,9 @@
+{
+  "model": "aquaculture-default",
+  "stream": true,
+  "user": "user-business",
+  "openwebuiChatId": "chat-business-1",
+  "messages": [
+    {"role": "user", "content": "虾出现红体怎么办？"}
+  ]
+}

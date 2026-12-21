@@ -1,0 +1,150 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: aqua_business
+      POSTGRES_USER: aqua
+      POSTGRES_PASSWORD: dev-business-password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aqua -d aqua_business"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://aqua:dev-business-password@postgres:5432/aqua_business
+      IDENTITY_PROVIDER: ${IDENTITY_PROVIDER:-mock}
+      AUTH_MODE: ${AUTH_MODE:-mock}
+      OPENWEBUI_BASE_URL: http://openwebui:8080
+      OPENWEBUI_ADMIN_API_KEY: ${OPENWEBUI_ADMIN_API_KEY:-}
+      AI_INTERNAL_SERVICE_TOKEN: ${AI_INTERNAL_SERVICE_TOKEN:-dev-internal-token}
+    volumes:
+      - ./data/raw-archive:/archive
+    ports:
+      - "9100:9100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9100/internal/health')"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:main
+    environment:
+      ENV: prod
+      WEBUI_NAME: AquaAI
+      WEBUI_URL: ${WEBUI_URL:-http://localhost:8081/openwebui/}
+      ENABLE_SIGNUP: "false"
+      DEFAULT_USER_ROLE: pending
+      ENABLE_API_KEYS: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - openwebui-data:/app/backend/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  raw-archive-init:
+    image: alpine:3.21
+    volumes:
+      - ./data/raw-archive:/archive
+    command: ["sh", "-c", "mkdir -p /archive && test -w /archive"]
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      user-service:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "8081:80"
+    volumes:
+      - ./deploy/user-side/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/user-side/proxy_params:/etc/nginx/proxy_params:ro
+      - ./data/raw-archive:/archive:ro
+    depends_on:
+      user-service:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+      openwebui:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/internal/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  mock:
+    build:
+      context: .
+      dockerfile: mock/Dockerfile
+    environment:
+      AI_INTERNAL_SERVICE_TOKEN: ${AI_INTERNAL_SERVICE_TOKEN:-dev-internal-token}
+    ports:
+      - "${MOCK_PORT:-9000}:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/internal/health')"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  user-service-tests:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    command: pytest -q
+    depends_on:
+      user-service:
+        condition: service_healthy
+
+  contract-tests:
+    build:
+      context: .
+      dockerfile: tests/contract/Dockerfile
+    environment:
+      MOCK_BASE_URL: http://mock:9000
+      AI_INTERNAL_SERVICE_TOKEN: ${AI_INTERNAL_SERVICE_TOKEN:-dev-internal-token}
+    depends_on:
+      mock:
+        condition: service_healthy
+
+  skeleton-tests:
+    build:
+      context: .
+      dockerfile: tests/e2e/Dockerfile
+    environment:
+      NGINX_URL: http://nginx
+      USER_SERVICE_URL: http://user-service:9100
+      MOCK_URL: http://mock:9000
+      ARCHIVE_URL: http://nginx/archive
+      AI_INTERNAL_SERVICE_TOKEN: ${AI_INTERNAL_SERVICE_TOKEN:-dev-internal-token}
+    depends_on:
+      nginx:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      mock:
+        condition: service_healthy
+      raw-archive-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:
+  openwebui-data:

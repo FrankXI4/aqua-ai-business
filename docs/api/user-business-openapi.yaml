@@ -1,0 +1,109 @@
+openapi: 3.1.0
+info:
+  title: AquaAI User Business Contract
+  version: 0.1.0-draft
+  description: 用户业务API契约初稿。Mock使用X-Aqua-User-Id模拟登录，真实接口使用Open WebUI会话。
+servers:
+  - url: http://localhost:9000
+paths:
+  /api/v1/bootstrap:
+    get:
+      summary: Get current user bootstrap
+      parameters:
+        - $ref: '#/components/parameters/MockUserId'
+      responses:
+        '200':
+          description: Bootstrap response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BootstrapResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/admin/bootstrap:
+    get:
+      summary: Get developer administration bootstrap
+      parameters:
+        - $ref: '#/components/parameters/MockUserId'
+      responses:
+        '200':
+          description: Administration bootstrap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBootstrapResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  parameters:
+    MockUserId:
+      name: X-Aqua-User-Id
+      in: header
+      required: true
+      description: Mock only. Real implementations derive identity from the Open WebUI session.
+      schema:
+        type: string
+  schemas:
+    BootstrapResponse:
+      type: object
+      required: [userId, systemRole, businessGroup, developerAccess, model, features]
+      properties:
+        userId:
+          type: string
+        systemRole:
+          type: string
+        businessGroup:
+          type: string
+        developerAccess:
+          type: boolean
+        model:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        features:
+          type: object
+          required: [chat, fileUpload, feedback, externalApi]
+          properties:
+            chat:
+              type: boolean
+            fileUpload:
+              type: boolean
+            feedback:
+              type: boolean
+            externalApi:
+              type: boolean
+    AdminConsoleLink:
+      type: object
+      required: [id, name, url]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+    AdminBootstrapResponse:
+      allOf:
+        - $ref: '#/components/schemas/BootstrapResponse'
+        - type: object
+          required: [consoleLinks]
+          properties:
+            consoleLinks:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminConsoleLink'
+    ErrorEnvelope:
+      $ref: './errors.yaml#/ErrorEnvelope'
+  responses:
+    ErrorResponse:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

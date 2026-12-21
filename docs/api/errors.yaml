@@ -1,0 +1,30 @@
+ErrorEnvelope:
+  type: object
+  required: [error]
+  properties:
+    error:
+      type: object
+      required: [code, message, requestId, retryable]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        requestId:
+          type: string
+        retryable:
+          type: boolean
+      additionalProperties: false
+  additionalProperties: false
+codes:
+  UNAUTHENTICATED: Login or service authentication is required.
+  ACCOUNT_DISABLED: The account is inactive.
+  IDENTITY_NOT_FOUND: No identity was found for the supplied user.
+  IDENTITY_CONFIGURATION_INVALID: Identity or group configuration is invalid.
+  DEVELOPER_ACCESS_REQUIRED: Developer administration access is required.
+  KNOWLEDGE_FORBIDDEN: The requested knowledge scope is forbidden.
+  FILE_UNSUPPORTED: The file type is unsupported.
+  HARNESS_UNAVAILABLE: Harness is temporarily unavailable.
+  MODEL_UNAVAILABLE: The model service is temporarily unavailable.
+  UPSTREAM_TIMEOUT: An upstream dependency timed out.
+  INTERNAL_ERROR: An unexpected internal error occurred.
