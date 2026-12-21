@@ -39,6 +39,12 @@ wsl.exe -d Ubuntu-24.04 -- bash -lc "cd /mnt/d/Dev\ projects/aqua-ai-business &&
 - Do not change shared contracts without updating examples and contract tests.
 - Run the relevant build and tests after each change and report the commands and results.
 
+## Handoff and module forks
+
+- Start with `docs/HANDOFF.md` for current state, versions, validation and unresolved items.
+- Follow the relevant work package in `docs/FORK_TASKS.md` and do not modify directories outside that package.
+- New conversations must first complete read-only acceptance and confirm boundaries before editing code.
+
 ## Approval gates
 
 Development proceeds in reviewed stages: environment and initialization, contracts and mocks, minimal business skeleton, tests and integration readiness, final verification before module forks. Do not advance beyond the current approved stage.

@@ -25,6 +25,10 @@ tests/             业务、契约及端到端测试
 
 ## 文档
 
+新对话请先阅读 `docs/HANDOFF.md` 和 `docs/FORK_TASKS.md`。
+
+- `docs/HANDOFF.md`
+- `docs/FORK_TASKS.md`
 - `docs/requirements/mvp-functional-list.md`
 - `docs/architecture/system-architecture.md`
 - `docs/ai-backend-integration.md`
