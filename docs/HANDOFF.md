@@ -50,29 +50,30 @@ bash scripts/verify-arm64.sh
 | 验证项 | 当前结果 |
 |---|---|
 | `docker compose config --quiet` | 通过；RAGFlow profiles、内部网络和依赖正确展开 |
-| Shell 脚本 `bash -n` | 通过 |
-| E2E Python 语法编译 | 通过 |
-| WSL Docker 中的前端测试 | 2 项通过 |
-| WSL Docker 中的前端生产构建 | 通过 |
-| 旧敏感配置/运行时产物检查 | `.env`、node_modules、dist 均被忽略，示例配置可提交 |
-| RAGFlow/Open WebUI 全量容器启动与 E2E | 待完成；首次镜像拉取超过工具默认时限 |
-| 四组真实 MCP Key、模型和权限矩阵 | 未验证，需要实际服务账号、模型和知识库配置 |
-| ARM64 | 未验证 |
+| Shell 脚本 `bash -n`、E2E Python 语法编译 | 通过 |
+| `bash scripts/verify.sh` | 通过；真实容器 E2E `7 passed, 1 skipped`，前端 `2 passed`，生产构建成功 |
+| RAGFlow/Open WebUI 全量启动 | 通过；MySQL、Elasticsearch、MinIO、Kvrocks、NATS 和 Open WebUI 健康，RAGFlow 控制台与 MCP 无 Key 拒绝可用 |
+| 真实浏览器入口 | AquaAI 门户、Open WebUI 初始化页、RAGFlow 登录页均通过 |
+| MCP 正向 initialize/tools/list/retrieval | 1 项 E2E 跳过；需要真实组级 API Key，不能记为已通过 |
+| 四组真实模型和权限矩阵 | 未验证，需要实际服务账号、生成模型和三级知识库配置 |
+| 自研前端与 E2E 镜像 ARM64 构建 | 均通过 |
+| 上游 Open WebUI ARM64 | 已确认 `v0.14.3` manifest 包含 `linux/arm64` |
+| 上游 RAGFlow 及依赖 ARM64 | 未完整验证；Docker Hub manifest 查询网络超时 |
+| 敏感配置/运行时产物检查 | `.env`、node_modules、dist 均被忽略，示例配置可提交 |
 
-前端 `npm ci` 另报告 2 个 high severity 依赖审计项，本轮未使用 `npm audit fix --force` 扩大依赖变更范围。
+验证过程中修正了完整依赖启动、Open WebUI 隐式本地下载 Embedding、CORS 和两条不符合原生行为的测试断言。前端 `npm ci` 仍报告 2 个 high severity 依赖审计项，本轮未使用 `npm audit fix --force` 扩大依赖变更范围。
 
 真实四组用户、真实生成模型、canary 权限矩阵、会话文件和 API Key 生命周期必须由具备相应凭据的环境执行，不能由静态配置推断为通过。
 
 ## 6. 未决事项
 
-1. Docker daemon/镜像资源可用性及 RAGFlow 全量启动结果。
-2. 生成模型的 OpenAI 兼容地址、工具调用能力和原生连接配置。
-3. 四个 RAGFlow 服务账号、API Key 和三级知识库实际授权。
-4. 四组网站与 API 的 canary 越权测试。
-5. MCP 检索结果在目标 Open WebUI 版本中的实际引用展示效果。
-6. Open WebUI 会话文件格式、隔离和清理验证。
-7. ARM64 的 RAGFlow 及全部依赖镜像检查。
-8. 生产 HTTPS、VPN/控制台访问策略和备份恢复演练。
+1. 生成模型的 OpenAI 兼容地址、工具调用能力和原生连接配置。
+2. 四个 RAGFlow 服务账号、API Key 和三级知识库实际授权。
+3. 四组网站与 API 的 canary 越权测试。
+4. MCP 检索结果在目标 Open WebUI 版本中的实际引用展示效果。
+5. Open WebUI 会话文件的 Embedding 模型、格式、隔离和清理验证。
+6. ARM64 的 RAGFlow 及全部依赖镜像检查。
+7. 生产 HTTPS、VPN/控制台访问策略和备份恢复演练。
 
 ## 7. 开发约束
 

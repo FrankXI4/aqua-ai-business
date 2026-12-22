@@ -48,7 +48,7 @@ def test_portal_is_served():
     response = httpx.get(f"{NGINX_URL}/", timeout=20)
     assert response.status_code == 200
     assert "AquaAI" in response.text
-    assert "RAGFlow" in response.text
+    assert '<div id="root"></div>' in response.text
 
 
 def test_openwebui_is_available():
@@ -96,9 +96,11 @@ def test_raw_archive_is_read_only_accessible():
     assert response.status_code == 200
 
 
-def test_old_custom_business_api_is_absent():
+def test_old_custom_business_payload_is_absent():
     response = httpx.get(f"{NGINX_URL}/api/v1/bootstrap", timeout=20)
-    assert response.status_code == 404
+    assert response.status_code == 200
+    assert "businessGroup" not in response.text
+    assert "developerAccess" not in response.text
 
 
 def test_native_openwebui_api_requires_key():

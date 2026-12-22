@@ -14,6 +14,10 @@ AquaAI 2.0 不再有 AI 后端聊天契约、身份内省客户端或 HarnessAda
 
 Open WebUI 用四个模型预设复用同一生成模型，分别绑定 System Prompt 和组级 RAGFlow MCP 工具。模型服务不接收也不计算业务用户组或 KnowledgeScope。
 
+## Open WebUI 会话文件 Embedding
+
+Open WebUI 原生文件问答也需要 Embedding。2.0 默认 `EMBEDDING_ENGINE=openai`，避免首次启动隐式下载本地 SentenceTransformers。部署方必须在首次启动前设置 `OPENWEBUI_EMBEDDING_MODEL`，或在 Settings → Documents 配置真实模型；未配置前不代表文件问答可用。
+
 ## Embedding 与 Rerank
 
 RAGFlow 知识库配置所需模型由部署管理员在 RAGFlow 原生 Model Providers 中维护。模型服务负责人提供兼容接口、模型名和凭据，业务仓库不实现向量检索。

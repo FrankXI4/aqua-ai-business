@@ -6,7 +6,7 @@
 2. `docker compose up -d --build` 已启动。
 3. RAGFlow 控制台 `http://localhost:8082/` 可访问。
 4. Open WebUI `http://localhost:8080/` 可访问，首位管理员已创建。
-5. 已有支持工具调用的 OpenAI 兼容生成模型，以及 RAGFlow 所需 Embedding/Rerank 模型配置。
+5. 已有支持工具调用的 OpenAI 兼容生成模型，以及 Open WebUI 会话文件和 RAGFlow 知识库所需的 Embedding/Rerank 模型配置。
 
 以下配置不是可选增强，而是四组权限和真实问答生效的必要步骤。
 
@@ -64,6 +64,8 @@ svc_owui_guest
 - API Base URL 与 Key 仅保存在 Open WebUI 服务端。
 
 在 Settings → Models 将底层原始模型对普通用户隐藏。后续只通过四个受控模型预设开放。
+
+在 Settings → Documents 确认 Embedding Engine 为 `openai`，填写当前模型服务实际支持的 Embedding 模型名，或在首次启动前设置根 `.env` 的 `OPENWEBUI_EMBEDDING_MODEL`。该配置属于 Open WebUI 会话文件处理，与 RAGFlow 知识库的 Embedding 配置分别核对。未配置真实模型前，容器健康检查可以通过，但文件上传向量化不可用。
 
 ## 4. 创建四个 MCP 连接
 

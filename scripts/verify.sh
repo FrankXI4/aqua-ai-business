@@ -9,5 +9,6 @@ if [[ ! -f .env || ! -f deploy/ragflow/.env ]]; then
 fi
 
 docker compose config --quiet
+docker compose up -d --build
 docker compose run --build --rm skeleton-tests
 docker run --rm -v "$PWD/frontend:/app" -w /app node:22-alpine sh -c "npm ci && npm test && npm run build"
