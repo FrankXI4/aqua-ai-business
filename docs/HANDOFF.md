@@ -2,6 +2,8 @@
 
 ## 1. 当前状态
 
+当前 2.0 版本已定稿并冻结在 `v2.0-ragflow-mcp` 分支，后续需求或架构变更另行评审。定稿范围是架构、骨架、原生配置和验收约定；RAGFlow Agent MCP 扩展交付及其实际验证仍按第 6 节跟踪，不视为已完成。
+
 2.0 工作目录为 `D:\Dev projects\aqua-ai-business-2.0`，Git 分支为 `v2.0-ragflow-mcp`。旧目录 `D:\Dev projects\aqua-ai-business` 和 `master` 未修改。
 
 本轮已完成架构与骨架改造：

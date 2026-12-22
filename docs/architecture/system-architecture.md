@@ -2,7 +2,7 @@
 
 ## 0. 文档状态
 
-- 状态：2.0 架构基线，替代 1.0 的“身份内省 + 权限映射 + HarnessAdapter”方案。
+- 状态：2.0 架构定稿，当前版本冻结；后续需求或架构变更另行评审。
 - 固定选型：Open WebUI `v0.14.3`、RAGFlow `v1.1.0`。
 - 连接方式：Open WebUI 原生 MCP Client → RAGFlow 原生 Streamable HTTP MCP Server。
 - 已确认边界：知识检索使用 RAGFlow 原生 MCP；Workflow/Agent 通过另一位开发者在 RAGFlow 内部提供的 Agent HTTP→MCP 扩展执行；Open WebUI 负责工具编排与最终呈现；完全删除自研业务后端；接受组级 RAGFlow 服务账号。
