@@ -15,4 +15,6 @@ AquaAI 2.0 的本地调整：
 - 使用内置 `POST /api/v1/mcp`，不启用额外 MCP listener 或 mcpo。
 - 根目录 `compose.yaml` 通过 Compose include 加载本目录，并让 Open WebUI 加入 `ragflow` 内部网络。
 
-升级 RAGFlow 时必须同步整个上游 `docker/` 目录，重新应用并审查上述调整，再执行 Compose、MCP、权限和 ARM64 验证。
+另一位开发者的 Agent HTTP→MCP 扩展不包含在上游 `v1.1.0` 中。交付扩展后，应使用其提供的固定镜像版本/digest替换部署环境 `RAGFLOW_IMAGE`，记录来源、配置和工具 schema，并重新执行检索、Agent Workflow、四组权限及 ARM64 验证。本目录不存放扩展实现，也不使用未追踪的 `latest`。
+
+升级 RAGFlow 时必须同步整个上游 `docker/` 目录，重新应用并审查上述调整，再执行 Compose、MCP、Agent Workflow、权限和 ARM64 验证。

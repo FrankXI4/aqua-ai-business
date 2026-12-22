@@ -2,7 +2,7 @@
 
 ## Scope
 
-AquaAI 2.0 uses native Open WebUI, RAGFlow and Model Context Protocol capabilities. The application path is Open WebUI → native Streamable HTTP MCP → RAGFlow. Do not add identity introspection, permission-mapping services, Harness adapters, chat proxies, usage aggregation or another self-developed backend.
+AquaAI 2.0 uses native Open WebUI, RAGFlow and Model Context Protocol capabilities. The application path is Open WebUI → native Streamable HTTP MCP → RAGFlow. Do not add identity introspection, permission-mapping services, external Harness adapters, chat proxies, usage aggregation or another self-developed backend. The RAGFlow-side Agent HTTP→MCP extension is owned by the AI developer and must remain inside RAGFlow; do not implement it in this repository.
 
 ## Ownership
 

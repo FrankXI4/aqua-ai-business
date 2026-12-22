@@ -6,10 +6,10 @@ AquaAI 2.0 是水产领域内部 AI 知识工作台。新版删除身份内省�
 Open WebUI 用户组
   → 组可见的模型预设（System Prompt + 默认 MCP 工具）
   → 组专属 MCP 连接与 RAGFlow API Key
-  → RAGFlow 服务账号可见的知识库
+  → RAGFlow 服务账号可见的知识库与 Agent/Workflow
 ```
 
-Open WebUI 所连接的模型负责工具调用和答案生成，RAGFlow 负责知识文档、索引与检索。RAGFlow Workflow/Agent 执行不属于本期 MCP 直连范围。
+Open WebUI 所连接的模型负责工具选择、调用和最终呈现。RAGFlow 负责知识文档、索引与检索；另一位开发者在 RAGFlow 内部提供 Agent HTTP 接口到 MCP 的适配，使已授权 Workflow/Agent 也能通过同一 MCP 连接执行。本仓库只维护配置和验收文档，不实现该 RAGFlow 内部扩展。
 
 ## 技术基线
 

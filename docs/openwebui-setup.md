@@ -7,6 +7,7 @@
 3. RAGFlow 控制台 `http://localhost:8082/` 可访问。
 4. Open WebUI `http://localhost:8080/` 可访问，首位管理员已创建。
 5. 已有支持工具调用的 OpenAI 兼容生成模型，以及 Open WebUI 会话文件和 RAGFlow 知识库所需的 Embedding/Rerank 模型配置。
+6. 另一位开发者已提供包含 Agent HTTP→MCP 扩展的 RAGFlow 镜像版本/digest、真实工具 schema 和 Agent/Workflow 资源授权方式；当前上游 `v1.1.0` 镜像本身不包含该扩展。
 
 以下配置不是可选增强，而是四组权限和真实问答生效的必要步骤。
 
@@ -35,7 +36,7 @@ svc_owui_business
 svc_owui_guest
 ```
 
-为每个账号配置上表知识库资源可见性并分别创建 API Key。不得复用 RAGFlow 超管 Key，不得四组共用一个 Key。
+为每个账号配置上表知识库和允许执行的 Agent/Workflow 资源可见性并分别创建 API Key。不得复用 RAGFlow 超管 Key，不得四组共用一个 Key。通用 Agent 执行工具的 `agent_id` 参数不能代替资源授权。
 
 在每类知识库放入仅属于该类别的 canary 文档，用于后续验证：
 
@@ -77,8 +78,10 @@ svc_owui_guest
 Type: MCP (Streamable HTTP)
 URL: http://ragflow-cpu:9380/api/v1/mcp
 Auth: Bearer
-Function Name Filter List: ragflow_retrieval
+Function Name Filter List: ragflow_retrieval,<实际Agent MCP工具名>
 ```
+
+`<实际Agent MCP工具名>` 必须替换为扩展后 `tools/list` 返回的名称，多个工具用逗号分隔。只允许检索的组删除 Agent 工具项；若每个 Workflow 是独立工具，可按名称分别开放，若是通用执行工具，则由 RAGFlow Agent 资源权限限制目标范围。
 
 | Connection ID | Key 所属 RAGFlow 账号 | Access |
 |---|---|---|
@@ -135,16 +138,18 @@ guest
 - 新会话默认只加载本组 MCP 工具。
 - `+ → Tools` 中看不到其他组连接。
 - 直接调用 `/api/models` 也只返回授权资源。
-- RAGFlow 服务账号只能看到自己的目标知识库。
+- RAGFlow 服务账号只能看到自己的目标知识库和 Agent/Workflow。
+- 新会话的 `tools/list` 包含本组允许的检索与 Agent 工具，不包含其他组工具。
 - 修改组或撤销 Key 后，新请求权限及时变化。
 
 ## 8. 真实问答验证
 
-1. 执行 `RAGFLOW_API_KEY=<组Key> bash scripts/verify-mcp.sh`，四个 Key 分别验证。
+1. 执行 `RAGFLOW_API_KEY=<组Key> bash scripts/verify-mcp.sh`，四个 Key 分别验证原生检索，并通过 `tools/list` 确认实际 Agent 工具。
 2. 每组用三个 canary 问题测试网站问答。
 3. 每组用独立服务账号/API Key 重复三个 canary 问题的 API 测试。
-4. 检查回答、工具结果和来源三个位置，不能仅检查最终回答。
-5. 验证未命中、工具不可用、文件问答和会话隔离。
-6. 按 `docs/test-matrix.md` 保存结果。
+4. 对每组授权 Agent/Workflow 执行正常、超时/取消、错误和来源测试，并尝试未授权 Agent/Workflow ID 验证服务端拒绝。
+5. 检查回答、工具原始结果、Agent 执行日志和来源，不能仅检查最终回答。
+6. 验证未命中、工具不可用、文件问答和会话隔离。
+7. 按 `docs/test-matrix.md` 保存结果。
 
 如果模型不调用工具，优先检查模型工具调用能力、模型预设 Tools 绑定和 System Prompt。不得通过恢复身份内省或权限 Adapter 来绕过问题。
