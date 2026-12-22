@@ -37,3 +37,9 @@ logs/
 *.tar
 *.tar.gz
 wheelhouse/
+
+# RAGFlow runtime data
+deploy/ragflow/ragflow-logs/
+deploy/ragflow/oceanbase/data/
+deploy/ragflow/oceanbase/conf/
+deploy/ragflow/seekdb/

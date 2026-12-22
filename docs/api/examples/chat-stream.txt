@@ -1,7 +1,0 @@
-data: {"id":"chatcmpl-mock-stream","object":"chat.completion.chunk","created":1760000000,"model":"aquaculture-default","choices":[{"index":0,"delta":{"role":"assistant","content":"这是来自"},"finish_reason":null}]}
-
-data: {"id":"chatcmpl-mock-stream","object":"chat.completion.chunk","created":1760000000,"model":"aquaculture-default","choices":[{"index":0,"delta":{"content":"契约 Mock 的水产养殖回答。"},"finish_reason":null}]}
-
-data: {"id":"chatcmpl-mock-stream","object":"chat.completion.chunk","created":1760000000,"model":"aquaculture-default","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"aqua_citations":[{"documentId":"doc-water-quality-1","documentName":"水产养殖水质管理.md","snippet":"养殖过程中应定期监测水质。","position":1,"score":0.93}],"usage":{"prompt_tokens":12,"completion_tokens":16,"total_tokens":28}}
-
-data: [DONE]

@@ -1,54 +1,49 @@
-# AquaAI Business
+# AquaAI 2.0
 
-水产 AI MVP 的用户业务端项目。本仓库只包含官网、管理后台、Open WebUI 整合、用户业务服务、身份内省、用户业务数据库、原始档案及业务测试，不包含另一位开发者的 AI 后端、Harness 或模型服务实现。
+AquaAI 2.0 是水产领域内部 AI 知识工作台。新版删除身份内省、权限映射、HarnessAdapter、聊天 Mock 和自研业务后端，直接使用：
+
+```text
+Open WebUI 用户组
+  → 组可见的模型预设（System Prompt + 默认 MCP 工具）
+  → 组专属 MCP 连接与 RAGFlow API Key
+  → RAGFlow 服务账号可见的知识库
+```
+
+Open WebUI 所连接的模型负责工具调用和答案生成，RAGFlow 负责知识文档、索引与检索。RAGFlow Workflow/Agent 执行不属于本期 MCP 直连范围。
 
 ## 技术基线
 
-- Windows + WSL2 + Docker Compose
-- FastAPI + PostgreSQL
-- React + TypeScript + Vite
-- Open WebUI
-- OpenAPI、参考 Mock、Pytest、Vitest/Playwright
+- Open WebUI `v0.14.3`
+- RAGFlow `v1.1.0`，使用官方 Docker 部署文件
+- 原生 MCP Streamable HTTP：`POST /api/v1/mcp`
+- React + TypeScript + Vite，仅用于静态门户
+- Nginx、Docker Compose、Pytest、Vitest
+- Windows + WSL2 开发，同一配置支持 Linux/ARM64
 
 ## 目录
 
 ```text
-frontend/          官网、管理后台及 Open WebUI 前端整合
-openwebui/         Open WebUI 配置、用户组及会话归属
-user-service/      用户业务 API、身份内省和用户业务数据库
-mock/              本地契约 Mock
-contracts/         契约测试固定数据
-docs/              需求、架构、API 和联调文档
-deploy/            用户侧与共享部署配置
-tests/             业务、契约及端到端测试
+frontend/          静态官网、原生控制台入口
+openwebui/         用户组、模型预设、MCP 配置说明与 System Prompt
+deploy/ragflow/    RAGFlow v1.1.0 官方部署文件
+deploy/user-side/  Nginx 与原始档案配置
+docs/              需求、架构、配置与验证文档
+scripts/           构建和验证脚本
+tests/             门户与原生 MCP 端到端测试
 ```
 
-## 文档
+## 初始化
 
-新对话请先阅读 `docs/HANDOFF.md` 和 `docs/FORK_TASKS.md`。
+在 Ubuntu 24.04（WSL2）的 2.0 项目目录执行：
 
-- `docs/HANDOFF.md`
-- `docs/FORK_TASKS.md`
-- `docs/requirements/mvp-functional-list.md`
-- `docs/architecture/system-architecture.md`
-- `docs/ai-backend-integration.md`
-- `docs/openwebui-setup.md`
-- `docs/integration-runbook.md`
-- `docs/test-matrix.md`
-- `docs/ai-backend-review.md`
-- `docs/raw-archive.md`
+```bash
+cp .env.example .env
+cp deploy/ragflow/.env.example deploy/ragflow/.env
+```
 
-## 开发约束
+修改两个 `.env` 中的开发密钥和密码。RAGFlow 对 CPU、内存和磁盘有较高要求，资源限制见其官方文档。
 
-- 业务代码保持 Windows/WSL2 与 Mac ARM64 共用，不维护平台专用实现。
-- 真实密钥只放在本地 `.env`，仓库只提交 `.env.example`。
-- AI 后端仅通过契约接入，不在本仓库实现模型或 Harness。
-- 前端不承担权限计算、知识过滤、文件解析、引用推理或真实 Key 签发。
-- 每阶段完成构建和对应测试后，再进入下一阶段。
-
-## 本地启动
-
-在 Ubuntu 24.04（WSL2）的项目目录执行：
+启动：
 
 ```bash
 docker compose up -d --build
@@ -58,11 +53,11 @@ docker compose up -d --build
 
 - 官网：`http://localhost:8081/`
 - Open WebUI：`http://localhost:8080/`
-- 用户业务 API：`http://localhost:9100/internal/health`
-- Mock：`http://localhost:9000/internal/health`
-- 原始档案只读入口：`http://localhost:8081/archive/`（文件位于 `data/raw-archive`）
+- RAGFlow：`http://localhost:8082/`
+- 原始档案：`http://localhost:8081/archive/`
+- RAGFlow MCP 仅内部使用：`http://ragflow-cpu:9380/api/v1/mcp`
 
-开发默认使用 Mock 身份和 Mock 聊天，不包含真实 AI 后端。
+首次启动后必须按 `docs/openwebui-setup.md` 配置模型连接、四个用户组、四个 MCP 连接和四个模型预设。未配置前只能证明容器骨架可用，不能视为真实问答或权限验收通过。
 
 ## 验证
 
@@ -70,30 +65,33 @@ docker compose up -d --build
 bash scripts/verify.sh
 ```
 
-也可以分别执行：
+配置测试用 RAGFlow API Key 后，可执行真实 MCP 初始化、工具发现和检索：
 
 ```bash
-docker compose run --build --rm user-service-tests
-docker compose run --build --rm contract-tests
-docker compose run --build --rm skeleton-tests
+export RAGFLOW_API_KEY='<测试服务账号Key>'
+bash scripts/verify-mcp.sh
 ```
 
-前端测试：
-
-```bash
-docker run --rm -v "$PWD/frontend:/app" -w /app node:22-alpine sh -c "npm ci && npm test"
-```
-
-停止服务：
-
-```bash
-docker compose down
-```
-
-## ARM64 构建验证
+ARM64 构建与镜像检查：
 
 ```bash
 bash scripts/verify-arm64.sh
 ```
 
-该脚本使用同一批 Dockerfile 构建 `linux/arm64` 镜像，不维护 Mac 专用业务实现。
+停止：
+
+```bash
+docker compose down
+```
+
+2.0 默认使用独立数据卷，不挂载或修改 1.0 的 Open WebUI 数据。镜像由 Docker 缓存自动复用；数据迁移必须先备份并单独评审。
+
+## 文档
+
+- `docs/HANDOFF.md`
+- `docs/requirements/mvp-functional-list.md`
+- `docs/architecture/system-architecture.md`
+- `docs/openwebui-setup.md`
+- `docs/integration-runbook.md`
+- `docs/test-matrix.md`
+- `docs/raw-archive.md`

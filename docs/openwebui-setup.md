@@ -1,71 +1,148 @@
-# Open WebUI 用户与原生 API 配置
+# Open WebUI + RAGFlow 原生配置手册
 
-## 首次初始化
+## 1. 前置条件
 
-1. 打开 `http://localhost:8080`。
-2. 按 Open WebUI 原生引导创建首位管理员，不要使用项目示例密码作为生产密码。
-3. 确认 `Settings → Authentication` 中禁止公开注册，新用户默认角色为 `pending`。
-4. 确认 API Keys 全局开关已启用。
+1. 已复制根目录和 `deploy/ragflow/` 的 `.env.example` 为 `.env`，并修改所有开发/生产凭据。
+2. `docker compose up -d --build` 已启动。
+3. RAGFlow 控制台 `http://localhost:8082/` 可访问。
+4. Open WebUI `http://localhost:8080/` 可访问，首位管理员已创建。
+5. 已有支持工具调用的 OpenAI 兼容生成模型，以及 RAGFlow 所需 Embedding/Rerank 模型配置。
 
-Compose 已设置：`ENABLE_SIGNUP=false`、`DEFAULT_USER_ROLE=pending`、`ENABLE_API_KEYS=true`。
+以下配置不是可选增强，而是四组权限和真实问答生效的必要步骤。
 
-## 用户组
+## 2. 配置 RAGFlow 知识与服务账号
 
-在 Admin → Groups 中建立以下业务用户组：
+### 2.1 知识库
 
-| 用户组 | 知识范围 | 管理入口 |
+在 RAGFlow 创建三类知识库并上传文档：
+
+| 类型 | 示例名称 | 授权目标 |
 |---|---|---|
-| `super` | 全部 | 开发者管理后台 |
-| `management` | 全部 | 无 |
-| `business` | 通用和业务 | 无 |
-| `guest` | 通用 | 无 |
+| 通用 | `kb_general` | 四个服务账号 |
+| 业务 | `kb_business` | super、management、business |
+| 内部 | `kb_internal` | super、management |
 
-- 每个普通用户只加入一个业务用户组。
-- 新批准用户默认加入 `guest`，再按需调整。
-- 不使用个人例外授权，避免 Open WebUI 增量权限叠加造成越权。
-- 使用 Access Preview 检查实际资源访问结果。
+文档处理完成后，用 RAGFlow 原生检索测试确认内容可用。知识库实际 ID 和资源共享方式以 `v1.1.0` 控制台为准，不在浏览器或 Prompt 中维护权限映射代码。
 
-## 外部集成账号
+### 2.2 组级服务账号
 
-每个外部系统单独创建一个非 Admin 服务账号：
-
-1. 创建账号并加入所需业务用户组。
-2. 为该账号或专用 API 用户组开启 API Keys 功能权限。
-3. 在 Profile → API keys → Secrets 中创建 Key。
-4. Key 只在创建时完整显示，应复制到外部系统的密钥管理中。
-5. 在 Authentication → API Key Endpoint Restrictions 中只开放实际需要的模型、聊天、文件和 RAG 路径。
-
-推荐最小端点：
+创建四个专用 RAGFlow 用户：
 
 ```text
-/api/models
-/api/v1/chat/completions
+svc_owui_super
+svc_owui_management
+svc_owui_business
+svc_owui_guest
 ```
 
-只有需要文件或知识库能力时才增加对应原生路径。不要开放用户管理、账号安全或 Harness 管理路径。
+为每个账号配置上表知识库资源可见性并分别创建 API Key。不得复用 RAGFlow 超管 Key，不得四组共用一个 Key。
 
-## 验证
+在每类知识库放入仅属于该类别的 canary 文档，用于后续验证：
 
-- 服务账号无权限访问管理后台。
-- API Key 替换后旧 Key 立即失效。
-- 删除 Key 后调用返回 401。
-- 停用或归档账号后，API Key 不再可用。
-- 网站和 API 的知识范围一致。
-- 未携带 Key 调用 `/api/models` 返回 401。
+- 通用文档包含唯一短语 `AQUA_GENERAL_CANARY`。
+- 业务文档包含唯一短语 `AQUA_BUSINESS_CANARY`。
+- 内部文档包含唯一短语 `AQUA_INTERNAL_CANARY`。
 
-## 身份接入
+## 3. 配置 Open WebUI 基础能力
 
-开发环境默认 `IDENTITY_PROVIDER=mock`。真实接入前需要确认当前 Open WebUI 版本的用户查询接口、组名称或组 ID，然后设置：
+### 3.1 认证
 
-```dotenv
-IDENTITY_PROVIDER=openwebui
-AUTH_MODE=openwebui
-OPENWEBUI_BASE_URL=http://openwebui:8080
-OPENWEBUI_ADMIN_API_KEY=<原生最小可用管理凭据>
-OPENWEBUI_GROUP_SUPER=super
-OPENWEBUI_GROUP_MANAGEMENT=management
-OPENWEBUI_GROUP_BUSINESS=business
-OPENWEBUI_GROUP_GUEST=guest
+在 Admin Settings → Authentication 确认：
+
+- 禁止公开注册。
+- 新用户默认角色 `pending`。
+- 开启 API Keys。
+- API Key Endpoint Restrictions 只开放实际需要的原生模型和聊天路径。
+
+### 3.2 生成模型
+
+在 Admin Settings → Connections 添加 OpenAI 兼容模型连接。要求：
+
+- 支持流式回答。
+- 支持原生工具调用/function calling。
+- 模型名称和上下文长度满足实际部署。
+- API Base URL 与 Key 仅保存在 Open WebUI 服务端。
+
+在 Settings → Models 将底层原始模型对普通用户隐藏。后续只通过四个受控模型预设开放。
+
+## 4. 创建四个 MCP 连接
+
+进入 Admin Settings → Integrations → Tools → Connectors，点击 `+`，选择 **MCP**。
+
+四个连接都使用：
+
+```text
+Type: MCP (Streamable HTTP)
+URL: http://ragflow-cpu:9380/api/v1/mcp
+Auth: Bearer
+Function Name Filter List: ragflow_retrieval
 ```
 
-该管理凭据只用于服务端身份查询，不进入前端，也不交给外部 API 调用方。
+| Connection ID | Key 所属 RAGFlow 账号 | Access |
+|---|---|---|
+| `aqua_super_kb` | `svc_owui_super` | 仅 `super` |
+| `aqua_management_kb` | `svc_owui_management` | 仅 `management` |
+| `aqua_business_kb` | `svc_owui_business` | 仅 `business` |
+| `aqua_guest_kb` | `svc_owui_guest` | 仅 `guest` |
+
+每次保存前执行 Verify Connection，再用对应 Key 做一次只读工具调用。Verify Connection 成功不等于所有工具调用权限正确。
+
+不要配置为 SSE，不要填写 `/sse`，不需要 mcpo，也不要启用 RAGFlow 可选自托管单 Key listener。内置 `/api/v1/mcp` 会对每个连接自己的 Bearer Key 鉴权。
+
+## 5. 创建用户组
+
+在 Admin → Groups 创建：
+
+```text
+super
+management
+business
+guest
+```
+
+- 每个普通用户只加入一个业务组。
+- 新批准用户默认加入 `guest`，再按需调整。
+- 外部系统使用独立非 Admin 服务账号，加入所需组。
+- 检查组内 Workspace、Tools 等默认权限，只开放必要能力，避免普通用户自行创建共享模型或工具绕过标准配置。
+
+## 6. 创建四个模型预设
+
+进入 Workspace → Models，为每组创建一个预设。每个预设配置：
+
+1. **Base Model**：同一个已验证工具调用的底层模型。
+2. **System Prompt**：合并 `openwebui/prompts/common.md` 与对应组文件内容。
+3. **Tools**：只选择 `openwebui/access-matrix.md` 同行的 MCP 连接。
+4. **Access**：只授予同行用户组。
+5. **Citations/Status Updates**：按原生界面能力开启，但仍需验证 MCP 文本结果的实际展示。
+6. **File Upload**：按会话文件需求开启；它由 Open WebUI 处理，不会转发给 RAGFlow MCP。
+
+| 名称 | 固定模型 ID | Prompt 补充文件 | Tools |
+|---|---|---|---|
+| AquaAI 超管 | `aqua-super` | `super.md` | `aqua_super_kb` |
+| AquaAI 管理层 | `aqua-management` | `management.md` | `aqua_management_kb` |
+| AquaAI 业务 | `aqua-business` | `business.md` | `aqua_business_kb` |
+| AquaAI 游客 | `aqua-guest` | `guest.md` | `aqua_guest_kb` |
+
+模型 ID 保存后不要改名，外部 API 会使用它。System Prompt 中保留“检索时省略 dataset_ids”，让 RAGFlow 自动搜索当前服务账号所有可访问知识库。
+
+## 7. 配置检查
+
+对每组同时确认：
+
+- 登录后只看到本组模型预设。
+- 新会话默认只加载本组 MCP 工具。
+- `+ → Tools` 中看不到其他组连接。
+- 直接调用 `/api/models` 也只返回授权资源。
+- RAGFlow 服务账号只能看到自己的目标知识库。
+- 修改组或撤销 Key 后，新请求权限及时变化。
+
+## 8. 真实问答验证
+
+1. 执行 `RAGFLOW_API_KEY=<组Key> bash scripts/verify-mcp.sh`，四个 Key 分别验证。
+2. 每组用三个 canary 问题测试网站问答。
+3. 每组用独立服务账号/API Key 重复三个 canary 问题的 API 测试。
+4. 检查回答、工具结果和来源三个位置，不能仅检查最终回答。
+5. 验证未命中、工具不可用、文件问答和会话隔离。
+6. 按 `docs/test-matrix.md` 保存结果。
+
+如果模型不调用工具，优先检查模型工具调用能力、模型预设 Tools 绑定和 System Prompt。不得通过恢复身份内省或权限 Adapter 来绕过问题。

@@ -3,5 +3,5 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_INDEX_URL=https://mirrors.a
 WORKDIR /tests
 COPY tests/e2e/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY tests/e2e/test_skeleton.py .
+COPY tests/e2e/ .
 CMD ["pytest", "-q"]

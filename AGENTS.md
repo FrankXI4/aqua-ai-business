@@ -2,49 +2,38 @@
 
 ## Scope
 
-This repository contains only the user-business side of AquaAI MVP. Do not implement the other developer's AI backend, Harness, model service, RAG engine, inference runtime, or AI usage aggregation.
+AquaAI 2.0 uses native Open WebUI, RAGFlow and Model Context Protocol capabilities. The application path is Open WebUI → native Streamable HTTP MCP → RAGFlow. Do not add identity introspection, permission-mapping services, Harness adapters, chat proxies, usage aggregation or another self-developed backend.
 
 ## Ownership
 
-- `frontend/`: portal, admin UI, Open WebUI frontend integration.
-- `openwebui/`: Open WebUI configuration, groups, session ownership.
-- `user-service/`: user-business API, identity introspection, business database.
-- `mock/`: contract mocks for local development only.
-- `contracts/`: shared fixtures and contract artifacts.
-- `docs/`: requirements, architecture, API and integration documents.
-- `deploy/user-side/`: business deployment and backups.
-- `deploy/shared/`: shared networking and integration deployment.
-- `tests/`: business, contract and end-to-end tests.
+- `frontend/`: static product portal and native console links only.
+- `openwebui/`: native setup guide, group/model/MCP matrix and system prompts.
+- `deploy/ragflow/`: RAGFlow upstream deployment files; preserve upstream provenance.
+- `deploy/user-side/`: Nginx and raw-archive deployment.
+- `docs/`: requirements, architecture, setup and verification.
+- `tests/` and `scripts/`: portal, native MCP and deployment verification.
 
-Do not add model-service directories or AI backend implementations.
+Do not implement model inference, RAGFlow internals, retrieval, file parsing or citation generation in this repository.
 
 ## Development environment
 
-Use Ubuntu 24.04 under WSL2 for dependency installation, Git, Docker and tests. The Windows editor may access the same source tree. Keep one implementation for WSL2 and Mac ARM64.
-
-Example command form from the Windows host:
+Use Ubuntu 24.04 under WSL2 for Docker Compose and tests. Keep the same configuration for WSL2 and Linux/ARM64 deployment. Run commands in this 2.0 worktree, not the 1.0 directory.
 
 ```bash
-wsl.exe -d Ubuntu-24.04 -- bash -lc "cd /mnt/d/Dev\ projects/aqua-ai-business && docker compose version"
+wsl.exe -d Ubuntu-24.04 -- bash -lc "cd /mnt/d/Dev\ projects/aqua-ai-business-2.0 && docker compose version"
 ```
 
 ## Required practices
 
 - Use Docker Compose for integration and end-to-end tests.
-- Keep OpenAPI contracts and reference mocks aligned.
-- Do not place secrets in source files. Commit only `.env.example`.
-- Do not implement permissions, retrieval, file parsing or citation logic in browser code.
-- Keep the AI chat endpoint configurable through `AI_CHAT_BASE_URL`.
-- Keep the identity introspection endpoint configurable through `USER_IDENTITY_BASE_URL`.
-- Do not change shared contracts without updating examples and contract tests.
-- Run the relevant build and tests after each change and report the commands and results.
+- Keep RAGFlow MCP on the internal Docker network; do not expose it publicly.
+- Enforce data access with Open WebUI group access plus group-specific RAGFlow service accounts and dataset permissions. System prompts are not a security boundary.
+- Bind each model preset to its intended MCP connector and group. Do not implement permissions, retrieval, file parsing or citation logic in browser code.
+- Configure generation models through native Open WebUI model connections.
+- Do not place secrets in source files. Commit only `.env.example` files.
+- Keep upstream RAGFlow files aligned with the pinned release and document local changes.
+- After changes, run `bash scripts/verify.sh`; run `bash scripts/verify-arm64.sh` for release verification. Record unexecuted real-user or real-model checks as unresolved rather than claiming success.
 
-## Handoff and module forks
+## Start here
 
-- Start with `docs/HANDOFF.md` for current state, versions, validation and unresolved items.
-- Follow the relevant work package in `docs/FORK_TASKS.md` and do not modify directories outside that package.
-- New conversations must first complete read-only acceptance and confirm boundaries before editing code.
-
-## Approval gates
-
-Development proceeds in reviewed stages: environment and initialization, contracts and mocks, minimal business skeleton, tests and integration readiness, final verification before module forks. Do not advance beyond the current approved stage.
+Read `docs/HANDOFF.md`, `docs/architecture/system-architecture.md`, `docs/openwebui-setup.md` and `compose.yaml` before making changes.

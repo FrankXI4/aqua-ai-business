@@ -1,82 +1,95 @@
-# AI 后端真实接口切换与联调手册
+# AquaAI 2.0 联调手册
 
-## 1. 联调前置条件
+## 1. 联调对象
 
-向另一位开发者获取：
+2.0 不再联调身份内省、OpenAI 兼容聊天 Adapter 或三类自研契约。需要联调的原生依赖只有：
 
-- 身份、聊天、ID 关联契约的确认版本。
-- 契约参考 Mock、请求示例和错误示例。
-- 聊天真实接口地址和健康检查。
-- 内部服务认证方式及开发凭据。
-- Harness 原生用量接口文档及访问路径。
-- 引用、SSE 和 ID 关联样例。
+1. Open WebUI 的 OpenAI 兼容生成模型连接。
+2. RAGFlow 的 Embedding/Rerank 模型配置。
+3. Open WebUI → RAGFlow `/api/v1/mcp`。
+4. Open WebUI 原生外部 API。
 
-模型格式、推理运行时和模型内部部署不属于业务端联调内容。
+模型内部实现、推理运行时和模型效果调优仍由模型服务负责人负责。
 
-## 2. 环境变量
-
-```dotenv
-AI_CHAT_BASE_URL=http://localhost:9000
-USER_IDENTITY_BASE_URL=http://localhost:9100
-AI_INTERNAL_SERVICE_TOKEN=dev-internal-token
-OPENWEBUI_BASE_URL=http://localhost:8080
-REQUEST_ID_HEADER=X-Request-Id
-```
-
-- `AI_CHAT_BASE_URL` 指向 AI 后端聊天 Mock 或真实接口。
-- `USER_IDENTITY_BASE_URL` 指向业务端身份内省真实接口。
-- 内部服务 Token 与 Open WebUI 原生外部 API Key 完全不同。
-- 生产密钥只放在部署环境，不提交 Git。
-
-## 3. 切换顺序
-
-1. 启动业务服务和统一 Mock：`docker compose up -d --build`。
-2. 执行 `scripts/verify.sh`，确认 Mock 场景全部通过。
-3. 将业务端身份内省地址提供给 AI 后端，并要求其实际调用成功。
-4. 将 `AI_CHAT_BASE_URL` 切换为对方真实聊天接口。
-5. 重新执行契约测试、权限矩阵和 SSE 测试。
-6. 用同一个 `X-Request-Id` 对照 Open WebUI、用户业务 API、AI 中间层和 Harness 日志。
-7. 外部平台按原生文档直接拉取 Harness 用量，不经过业务端统计服务。
-
-## 4. 常用检查
+## 2. 启动检查
 
 ```bash
-curl http://localhost:9100/internal/health
-curl http://localhost:9100/internal/ready
-curl http://localhost:9000/internal/health
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
 curl http://localhost:8080/health
+curl http://localhost:8082/
 curl http://localhost:8081/internal/health
 ```
 
-身份内省示例：
+RAGFlow 初始化可能明显慢于门户和 Open WebUI。先检查官方依赖健康和资源使用，不要在未就绪时反复重建数据卷。
+
+## 3. MCP 网络与协议
+
+Open WebUI 容器内使用：
+
+```text
+http://ragflow-cpu:9380/api/v1/mcp
+```
+
+宿主机验证使用：
+
+```text
+http://localhost:9380/api/v1/mcp
+```
+
+必须是 Streamable HTTP POST，不是 `/sse`。认证为 `Authorization: Bearer <组级RAGFlow API Key>`。
+
+宿主机执行：
 
 ```bash
-curl -X POST http://localhost:9100/internal/v1/identity/introspect \
-  -H "Authorization: Bearer dev-internal-token" \
-  -H "Content-Type: application/json" \
-  -d '{"userId":"user-business","requestId":"req-manual-check"}'
+RAGFLOW_API_KEY='<测试Key>' bash scripts/verify-mcp.sh
 ```
+
+脚本依次验证 initialize、tools/list 和 `ragflow_retrieval`。期望工具：
+
+```text
+ragflow_retrieval
+ragflow_list_datasets
+ragflow_list_chats
+```
+
+没有 Workflow/Agent 执行工具是当前原生能力边界，不是连接故障。
+
+## 4. 配置顺序
+
+1. 在 RAGFlow 配置模型、三级知识库、四个服务账号和资源权限。
+2. 用四个 Key 分别运行 MCP 验证，确认服务端权限正确。
+3. 在 Open WebUI 配置生成模型并隐藏底层模型。
+4. 创建四组和四个 MCP 连接，设置组 Access 和 `ragflow_retrieval` 过滤。
+5. 创建四个模型预设，合并 System Prompt，绑定对应工具与组 Access。
+6. 创建测试用户和外部服务账号，执行网站/API 权限矩阵。
+
+完整字段见 `docs/openwebui-setup.md` 和 `openwebui/access-matrix.md`。
 
 ## 5. 故障定位
 
 | 现象 | 优先检查 |
 |---|---|
-| 401 | Open WebUI 会话、API Key 或内部服务 Token 是否使用错误 |
-| 403 | 用户是否激活、是否 Pending、是否有开发者权限或 API Keys 功能权限 |
-| 404 | 用户 ID、接口路径、Open WebUI 版本或反向代理路径是否匹配 |
-| 409 | 用户是否加入多个业务用户组 |
-| 身份内省失败 | AI 后端能否访问 `USER_IDENTITY_BASE_URL`，内部网络与服务凭据是否正确 |
-| SSE 中断 | requestId、上游超时、Harness 状态和流式终态是否一致 |
-| 引用缺失 | Harness 原生返回和聊天契约的 `aqua_citations` 是否一致 |
-| 权限不一致 | Open WebUI 用户组、身份内省结果和 AI 中间层 KnowledgeScope 是否一致 |
-| 用量无法拉取 | VPN/IP 白名单、Nginx 原生路径、Harness 凭据和原生字段是否匹配 |
+| MCP Failed to connect | 服务名、端口、`/api/v1/mcp`、Streamable HTTP、容器是否加入 ragflow 网络 |
+| 401/403 | RAGFlow Key 是否有效、是否录入正确连接、是否已撤销 |
+| Verify 成功但调用失败 | 用真实只读工具调用验证；Verify 不代表所有工具权限正确 |
+| 看不到工具 | Open WebUI 组 Access、模型预设 Tools、Function Name Filter List |
+| 看不到模型 | 模型预设 Access、底层模型连接、用户组 |
+| 模型不检索 | 底层模型工具调用能力、System Prompt、默认 Tools 绑定 |
+| 越权召回 | 立即停用对应连接，检查组服务账号知识库权限及是否共用高权限 Key |
+| 引用缺失 | 检查 MCP chunks 原始返回和模型答案；当前不承诺专用引用 UI |
+| 文件未进入 RAGFlow | 这是设计边界；会话文件由 Open WebUI 处理 |
+| 保存连接重启后失效 | `WEBUI_SECRET_KEY` 是否固定并正确备份 |
 
-## 6. Mac 验证
+## 6. 真实验收
 
-Windows 与 Mac 使用同一业务代码和 Dockerfile。部署时只替换环境变量，验证：
+按 `docs/test-matrix.md` 执行四组 × 三级知识 × 网站/API 的矩阵，并验证文件、无命中、模型工具调用、Key 轮换和撤销。保留脱敏证据，不把 Mock 或静态配置结果写成真实 AI 验收。
 
-- 业务镜像支持 `linux/arm64`。
-- Open WebUI、用户业务 API、PostgreSQL 和 Nginx 正常启动。
-- `AI_CHAT_BASE_URL` 与 `USER_IDENTITY_BASE_URL` 指向正确服务。
-- 原生 API、契约测试和端到端测试通过。
-- 模型内部验证由 AI 后端独立完成。
+## 7. 生产切换
+
+- 替换所有示例密码和 Key，固定并备份 `WEBUI_SECRET_KEY`。
+- 公网仅开放经评审的 HTTPS 门户/Open WebUI 入口。
+- RAGFlow 控制台、API、数据库和索引不直接暴露公网。
+- 保持相同镜像与配置结构，仅替换环境地址和凭据。
+- 完成备份恢复和 ARM64 验证后再切换流量。

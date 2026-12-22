@@ -1,8 +1,0 @@
-{
-  "error": {
-    "code": "KNOWLEDGE_FORBIDDEN",
-    "message": "当前账号无权访问该知识范围",
-    "requestId": "req-example-1",
-    "retryable": false
-  }
-}
